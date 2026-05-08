@@ -1,0 +1,36 @@
+{
+  "name": "playwright-bdd-token-booking",
+  "version": "1.0.0",
+  "description": "Playwright BDD Test Automation Framework for Token Booking System",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:ui": "playwright test --ui",
+    "test:report": "playwright show-report",
+    "test:chrome": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit"
+  },
+  "keywords": [
+    "playwright",
+    "bdd",
+    "cucumber",
+    "automation",
+    "testing"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@cucumber/cucumber": "^9.5.1",
+    "@playwright/test": "^1.40.1",
+    "dotenv": "^16.3.1",
+    "dotenv-expand": "^10.0.0",
+    "crypto": "^1.0.1"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "crypto-js": "^4.2.0"
+  }
+}
