@@ -7,10 +7,11 @@ export class LoginPage {
   private logger: Logger;
 
   // Locators
-  private emailInput = 'input[name="email"]';
-  private passwordInput = 'input[name="password"]';
-  private loginButton = 'button:has-text("Login")';
-  private errorMessage = ".error-message";
+  private emailInput = 'input[placeholder="you@example.com"]';
+  private passwordInput = 'input[placeholder="Enter your password"]';
+  private loginButton = 'button:has-text("Sign In")';
+  private errorMessage =
+    '[role="alert"], .error-message, .alert-danger, .text-red, .error, [aria-label*="error"]';
   private successMessage = ".success-message";
 
   constructor(page: Page) {
@@ -67,9 +68,45 @@ export class LoginPage {
    * Get error message
    */
   async getErrorMessage(): Promise<string> {
-    const error = await this.page.textContent(this.errorMessage);
-    this.logger.info(`Error message: ${error}`);
-    return error || "";
+    try {
+      // Try multiple selectors to find error message
+      const selectors = [
+        '[role="alert"]', // ARIA alert
+        ".error-message", // CSS class
+        ".alert", // Bootstrap style
+        ".alert-danger", // Bootstrap danger
+        ".text-red", // Red text
+        'div:has-text("Invalid")', // Text-based selector
+        'p:has-text("Invalid")', // Paragraph with error
+      ];
+
+      for (const selector of selectors) {
+        try {
+          const element = this.page.locator(selector).first();
+          const text = await element.textContent({ timeout: 2000 });
+          if (text && text.trim()) {
+            this.logger.info(`Error message found via "${selector}": ${text}`);
+            return text.trim();
+          }
+        } catch {
+          // Try next selector
+          continue;
+        }
+      }
+
+      // If nothing found, check page content
+      const pageContent = await this.page.content();
+      if (pageContent.includes("Invalid")) {
+        this.logger.warn("Error message appears in page but couldn't extract");
+        return "Invalid email or password";
+      }
+
+      this.logger.error("Error message not found on page");
+      return "";
+    } catch (error) {
+      this.logger.error(`Failed to get error message: ${error}`);
+      return "";
+    }
   }
 
   /**

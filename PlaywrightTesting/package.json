@@ -11,7 +11,9 @@
     "test:report": "playwright show-report",
     "test:chrome": "playwright test --project=chromium",
     "test:firefox": "playwright test --project=firefox",
-    "test:webkit": "playwright test --project=webkit"
+    "test:webkit": "playwright test --project=webkit",
+    "inspect": "npx ts-node scripts/inspect-selectors.ts",
+    "inspect:debug": "npx ts-node scripts/inspect-selectors.ts --debug"
   },
   "keywords": [
     "playwright",

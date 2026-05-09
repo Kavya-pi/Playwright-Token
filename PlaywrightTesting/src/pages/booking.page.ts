@@ -6,15 +6,33 @@ export class BookingPage {
   private page: Page;
   private logger: Logger;
 
-  // Locators
-  private bookingTitle = 'h1:has-text("Book Token")';
-  private tokenTypeSelect = 'select[name="tokenType"]';
-  private dateInput = 'input[name="date"]';
-  private timeInput = 'input[name="time"]';
-  private bookButton = 'button:has-text("Book Now")';
-  private successMessage = ".booking-success";
-  private bookingsList = ".bookings-list";
-  private bookingCard = ".booking-card";
+  // Locators - Updated to match actual dashboard structure
+  private newBookingTab =
+    'button:has-text("New Booking"), [role="tab"]:has-text("New Booking"), .nav-item:has-text("New Booking")';
+  private myBookingsTab =
+    'button:has-text("My Bookings"), [role="tab"]:has-text("My Bookings")';
+  private overviewTab =
+    'button:has-text("Overview"), [role="tab"]:has-text("Overview")';
+
+  // Form locators - More generic to handle various markup
+  private tokenTypeSelect =
+    'select, [role="combobox"][aria-label*="type"], [aria-label*="token"]';
+  private destinationInput =
+    'input[placeholder*="destination"], input[aria-label*="destination"], select[aria-label*="destination"]';
+  private dateInput =
+    'input[type="date"], input[placeholder*="date"], input[aria-label*="date"]';
+  private quantityInput =
+    'input[type="number"], input[placeholder*="quantity"], input[aria-label*="quantity"]';
+  private bookButton =
+    'button:has-text("Book"), button:has-text("Submit"), button[type="submit"]';
+
+  // Success/Error messages
+  private successMessage =
+    '[role="alert"]:has-text("Success"), .success, .alert-success, .booking-success';
+  private errorMessage =
+    '[role="alert"]:has-text("Error"), .error, .alert-error, .alert-danger';
+  private bookingsList = '[role="table"], .bookings-list, .booking-items';
+  private bookingCard = '[role="row"], .booking-card, .booking-item';
 
   constructor(page: Page) {
     this.page = page;
@@ -22,22 +40,57 @@ export class BookingPage {
   }
 
   /**
-   * Navigate to booking page
+   * Navigate to dashboard (user home page)
    */
-  async navigateToBooking(): Promise<void> {
-    const url = `${Config.BASE_URL}${Config.BOOKING_PAGE}`;
-    this.logger.info(`Navigating to booking page: ${url}`);
+  async navigateToDashboard(): Promise<void> {
+    const url = `${Config.BASE_URL}${Config.DASHBOARD_PAGE}`;
+    this.logger.info(`Navigating to dashboard: ${url}`);
     await this.page.goto(url);
     await this.page.waitForLoadState("networkidle");
   }
 
   /**
-   * Check if booking page is displayed
+   * Navigate to booking form (via dashboard)
    */
-  async isBookingPageDisplayed(): Promise<boolean> {
-    const displayed = await this.page.isVisible(this.bookingTitle);
-    this.logger.info(`Booking page displayed: ${displayed}`);
-    return displayed;
+  async navigateToBooking(): Promise<void> {
+    await this.navigateToDashboard();
+    await this.clickNewBookingTab();
+  }
+
+  /**
+   * Click New Booking tab
+   */
+  async clickNewBookingTab(): Promise<void> {
+    this.logger.info("Clicking New Booking tab");
+    const tab = this.page.locator(this.newBookingTab).first();
+    await tab.click({ timeout: 10000 });
+    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Click My Bookings tab
+   */
+  async clickMyBookingsTab(): Promise<void> {
+    this.logger.info("Clicking My Bookings tab");
+    const tab = this.page.locator(this.myBookingsTab).first();
+    await tab.click({ timeout: 10000 });
+    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Check if booking form is displayed
+   */
+  async isBookingFormDisplayed(): Promise<boolean> {
+    try {
+      // Check if book button is visible
+      const bookButton = this.page.locator(this.bookButton).first();
+      const displayed = await bookButton.isVisible({ timeout: 5000 });
+      this.logger.info(`Booking form displayed: ${displayed}`);
+      return displayed;
+    } catch {
+      this.logger.warn("Booking form not visible");
+      return false;
+    }
   }
 
   /**
@@ -45,7 +98,28 @@ export class BookingPage {
    */
   async selectTokenType(tokenType: string): Promise<void> {
     this.logger.info(`Selecting token type: ${tokenType}`);
-    await this.page.selectOption(this.tokenTypeSelect, tokenType);
+    const select = this.page.locator(this.tokenTypeSelect).first();
+    try {
+      await select.selectOption(tokenType, { timeout: 10000 });
+    } catch {
+      // Try clicking if it's not a native select
+      await select.click();
+      await this.page.locator(`text="${tokenType}"`).first().click();
+    }
+  }
+
+  /**
+   * Select destination
+   */
+  async selectDestination(destination: string): Promise<void> {
+    this.logger.info(`Selecting destination: ${destination}`);
+    const input = this.page.locator(this.destinationInput).first();
+    try {
+      await input.selectOption(destination, { timeout: 10000 });
+    } catch {
+      // Try filling if it's an input
+      await input.fill(destination);
+    }
   }
 
   /**
@@ -53,15 +127,17 @@ export class BookingPage {
    */
   async enterBookingDate(date: string): Promise<void> {
     this.logger.info(`Entering booking date: ${date}`);
-    await this.page.fill(this.dateInput, date);
+    const dateInput = this.page.locator(this.dateInput).first();
+    await dateInput.fill(date, { timeout: 10000 });
   }
 
   /**
-   * Enter booking time
+   * Enter quantity
    */
-  async enterBookingTime(time: string): Promise<void> {
-    this.logger.info(`Entering booking time: ${time}`);
-    await this.page.fill(this.timeInput, time);
+  async enterQuantity(quantity: number): Promise<void> {
+    this.logger.info(`Entering quantity: ${quantity}`);
+    const quantityInput = this.page.locator(this.quantityInput).first();
+    await quantityInput.fill(String(quantity), { timeout: 10000 });
   }
 
   /**
@@ -69,7 +145,8 @@ export class BookingPage {
    */
   async clickBookButton(): Promise<void> {
     this.logger.info("Clicking book button");
-    await this.page.click(this.bookButton);
+    const button = this.page.locator(this.bookButton).first();
+    await button.click({ timeout: 10000 });
     await this.page.waitForLoadState("networkidle");
   }
 
@@ -78,18 +155,20 @@ export class BookingPage {
    */
   async bookToken(
     tokenType: string,
+    destination: string,
     date: string,
-    time: string,
+    quantity: number = 1,
   ): Promise<void> {
     await this.navigateToBooking();
     await this.selectTokenType(tokenType);
+    await this.selectDestination(destination);
     await this.enterBookingDate(date);
-    await this.enterBookingTime(time);
+    await this.enterQuantity(quantity);
     await this.clickBookButton();
   }
 
   /**
-   * Check if booking successful
+   * Check if booking was successful
    */
   async isBookingSuccessful(): Promise<boolean> {
     try {
@@ -97,15 +176,32 @@ export class BookingPage {
       this.logger.info("Booking successful");
       return true;
     } catch {
-      this.logger.warn("Booking may have failed");
+      this.logger.warn("Booking success message not found");
       return false;
     }
   }
 
   /**
-   * Get bookings count
+   * Get error message if booking failed
+   */
+  async getErrorMessage(): Promise<string> {
+    try {
+      const error = await this.page
+        .locator(this.errorMessage)
+        .first()
+        .textContent({ timeout: 3000 });
+      this.logger.info(`Error message: ${error}`);
+      return error || "";
+    } catch {
+      return "";
+    }
+  }
+
+  /**
+   * Get bookings count from My Bookings tab
    */
   async getBookingsCount(): Promise<number> {
+    await this.clickMyBookingsTab();
     const bookings = await this.page.locator(this.bookingCard).count();
     this.logger.info(`Total bookings: ${bookings}`);
     return bookings;
